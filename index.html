@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>우리집 키 기록</title>
+<link rel="manifest" id="mf">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: 차분하고 정돈된 iOS 기본 앱 느낌
+IDEA: 건강 앱의 측정 카드
+PICTURE: 가운데 큰 숫자와 얇은 눈금 게이지
+COLOUR/TYPE: 시스템 그레이 배경, 흰 카드, 시스템 블루 하나 / 시스템 산세리프
+LAYOUT: 큰 제목 → 세그먼트 → 측정 카드 → 그래프 → 그룹 목록 → 설정
+*/
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f7,#000);--card:light-dark(#fff,#1c1c1e);--ink:light-dark(#000,#fff);--mute:light-dark(#8e8e93,#8e8e93);--sep:light-dark(rgba(60,60,67,.18),rgba(84,84,88,.6));--fill:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.24));--blue:light-dark(#007aff,#0a84ff);--green:light-dark(#34c759,#30d158);--red:light-dark(#ff3b30,#ff453a);--pen:var(--blue);--line:var(--sep)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;letter-spacing:-.01em;overflow-x:clip;-webkit-font-smoothing:antialiased}
+main{max-width:600px;margin:0 auto;padding:12px 16px 72px}
+h1{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:28px 4px 16px}
+h2{font-size:20px;font-weight:600;margin:0 0 12px}
+.cap{font-size:13px;color:var(--mute);text-transform:none;margin:22px 16px 7px}
+.card{background:var(--card);border-radius:14px;padding:16px;margin:0 0 12px}
+.kids{display:flex;background:var(--fill);border-radius:9px;padding:2px;margin:0 0 16px}
+.kid{flex:1;min-height:36px;border:0;border-radius:7px;background:transparent;color:var(--ink);font:500 15px inherit;font-family:inherit;cursor:pointer;transition:background .2s}
+.kid[aria-pressed=true]{background:light-dark(#fff,#636366);font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+button,input,select{font-family:inherit;font-size:17px}
+.btn{min-height:50px;padding:0 22px;border-radius:12px;border:0;background:var(--blue);color:#fff;font-weight:600;cursor:pointer;flex:1}
+.btn.ghost{background:var(--fill);color:var(--blue)}
+.btn:active{opacity:.7}
+.btn:focus-visible,.kid:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.meas{display:grid;grid-template-columns:minmax(0,1fr) 56px;gap:16px;align-items:stretch}
+.ruler{position:relative;height:200px;order:2}
+.ruler svg{position:absolute;inset:0;width:100%;height:100%}
+.big{font-size:clamp(56px,16vw,72px);font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums;margin:6px 0 4px}
+.big small{font-size:.36em;font-weight:500;color:var(--mute);letter-spacing:0}
+.status{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:15px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mute);flex:none}
+.dot.on{background:var(--green)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.fig{position:relative;height:220px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+table{width:100%;border-collapse:collapse}
+td,th{padding:12px 0;border-bottom:.5px solid var(--sep);text-align:left}
+tr:last-child td{border-bottom:0}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th{font-weight:400;color:var(--mute);font-size:13px;padding-top:0}
+.x{background:none;border:0;color:var(--mute);min-width:44px;min-height:44px;font-size:17px;cursor:pointer}
+.empty{color:var(--mute);padding:24px 0;text-align:center;font-size:15px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:light-dark(rgba(30,30,30,.92),rgba(60,60,64,.95));-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:#fff;padding:12px 18px;border-radius:14px;display:none;gap:14px;align-items:center;max-width:92vw;font-size:15px}
+.toast button{background:none;border:0;color:#64d2ff;font-weight:600;min-height:36px;font-size:15px}
+details{border-top:.5px solid var(--sep);margin-top:4px}
+details summary{cursor:pointer;min-height:48px;display:flex;align-items:center;color:var(--blue);list-style:none}
+details summary::-webkit-details-marker{display:none}
+pre{background:var(--fill);padding:10px;border-radius:10px;font-size:12px;max-height:180px;overflow:auto;white-space:pre-wrap}
+input[type=text],input[type=number],input[type=date]{min-height:44px;padding:0 12px;border:0;border-radius:10px;background:var(--fill);color:var(--ink);width:100%}
+.sw{position:relative;width:51px;height:31px;flex:none}
+.sw input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer;z-index:1}
+.sw span{position:absolute;inset:0;border-radius:16px;background:var(--fill);transition:background .2s}
+.sw span::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 3px 1px rgba(0,0,0,.06);transition:transform .2s}
+.sw input:checked+span{background:var(--green)}
+.sw input:checked+span::after{transform:translateX(20px)}
+.set{display:flex;justify-content:space-between;align-items:center;min-height:44px;border-top:.5px solid var(--sep);margin-top:14px;padding-top:10px}
+.warnbox{background:var(--card);color:var(--red);padding:14px 16px;border-radius:14px;margin-bottom:12px;display:none;font-size:15px}
+.note{color:var(--mute);font-size:13px;margin:0 0 12px}
+@media(prefers-reduced-motion:no-preference){.flash{animation:fl .6s}@keyframes fl{0%{transform:scale(1.04);color:var(--blue)}100%{transform:none}}}
+</style>
+</head>
+<body>
+<main>
+<h1>키 기록</h1>
+<div class="warnbox" id="nobt">이 브라우저는 블루투스 연결을 지원하지 않아요. 안드로이드 <b>크롬</b>에서 https 주소로 열어 주세요.</div>
+
+<div class="kids" id="kids"></div>
+
+<section class="card">
+  <div class="status"><span class="dot" id="dot"></span><span id="stxt">신장계 연결 안 됨</span></div>
+  <div class="meas">
+    <div>
+      <div class="big" id="live" style="color:var(--mute)">0.0<small> cm</small></div>
+      <p id="hint" class="note" style="margin:6px 0 0">재면 선택한 아이 기록에 자동으로 저장돼요.</p>
+    </div>
+    <div class="ruler"><svg id="ruler"></svg></div>
+  </div>
+  <div class="row" style="margin-top:14px"><button class="btn" id="conn">신장계 연결</button></div>
+  <div class="row" style="margin-top:10px"><button class="btn ghost" id="save" hidden>이 값 저장</button></div>
+  <label class="set"><span>자동 저장</span><span class="sw"><input type="checkbox" id="auto" checked><span></span></span></label>
+</section>
+
+<section class="card">
+  <h2 id="gtitle">성장 그래프</h2>
+  <div class="fig"><svg id="chart"></svg></div>
+</section>
+
+<div class="cap">기록</div>
+<section class="card">
+  <div id="list"></div>
+  <details><summary>직접 입력하기</summary>
+    <div class="row" style="margin-bottom:10px">
+      <input type="date" id="mdate" style="flex:1 1 150px">
+      <input type="number" id="mval" step="0.1" placeholder="키(cm)" style="flex:1 1 110px">
+      <button class="btn" id="madd">추가</button>
+    </div>
+  </details>
+</section>
+
+<div class="cap">설정 및 백업</div>
+<section class="card">
+  <p class="note">기록은 이 폰의 크롬 안에 저장돼요. 가끔 백업 파일을 받아 NAS에 넣어 두세요.</p>
+  <div class="row">
+    <button class="btn ghost" id="exp">백업 파일 받기</button>
+    <label class="btn ghost" style="display:inline-flex;align-items:center;justify-content:center">백업 불러오기<input type="file" id="imp" accept=".json" hidden></label>
+  </div>
+  <details><summary>아이 이름 바꾸기 / 추가</summary>
+    <div id="kedit"></div>
+    <div class="row" style="margin-top:8px"><button class="btn ghost" id="kadd" style="flex:0 1 auto">아이 추가</button></div>
+  </details>
+  <details><summary>신호 기록(문제 해결용)</summary><pre id="log"></pre></details>
+</section>
+</main>
+<div class="toast" id="toast"><span id="tmsg"></span><button id="undo">되돌리기</button></div>
+
+<script>
+{
+const NUS='6e400001-b5a3-f393-e0a9-e50e24dcca9e',TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+const KEY='kiko-height-v1';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let st;
+try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!st)st={kids:[{id:'k1',name:'쭌'},{id:'k2',name:'윤'}],sel:'k1',recs:[]};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){toast('저장 실패: 저장 공간을 확인해 주세요')}};
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+const fmtD=t=>{const d=new Date(t);return `${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`};
+const fmtT=t=>{const d=new Date(t);return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+const kidRecs=()=>st.recs.filter(r=>r.kid===st.sel).sort((a,b)=>a.t-b.t);
+const kidName=()=>(st.kids.find(k=>k.id===st.sel)||{}).name||'';
+
+function renderKids(){
+  $('kids').innerHTML=st.kids.map(k=>`<button class="kid" data-id="${esc(k.id)}" aria-pressed="${k.id===st.sel}">${esc(k.name)}</button>`).join('');
+  $('kedit').innerHTML=st.kids.map(k=>`<div class="row" style="margin-top:8px"><input type="text" data-k="${esc(k.id)}" value="${esc(k.name)}" style="flex:1"><button class="x" data-del="${esc(k.id)}" aria-label="삭제">✕</button></div>`).join('');
+}
+function renderList(){
+  const r=kidRecs().slice().reverse();
+  $('list').innerHTML=r.length?`<table><thead><tr><th>날짜</th><th style="text-align:right">키</th><th style="text-align:right">변화</th><th></th></tr></thead><tbody>${r.map((x,i)=>{const p=r[i+1];const d=p?(x.v-p.v):null;return `<tr><td>${fmtD(x.t)} <span style="color:var(--mute);font-size:14px">${fmtT(x.t)}</span></td><td class="n">${x.v.toFixed(1)} cm</td><td class="n" style="color:var(--mute)">${d===null?'':(d>=0?'+':'')+d.toFixed(1)}</td><td style="width:44px"><button class="x" data-rm="${esc(x.id)}" aria-label="삭제">✕</button></td></tr>`}).join('')}</tbody></table>`:`<div class="empty">${esc(kidName())}의 기록이 아직 없어요.</div>`;
+}
+function renderRuler(v){
+  const s=$('ruler'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const rs=kidRecs();const c=v??(rs.length?rs[rs.length-1].v:null);
+  const mid=c??120,lo=mid-12,hi=mid+12,y=x=>H-(x-lo)/(hi-lo)*H;let o='';
+  for(let i=Math.ceil(lo);i<=hi;i++){const yy=y(i),m=i%5===0;o+=`<line x1="0" x2="${m?18:9}" y1="${yy}" y2="${yy}" stroke="var(--mute)" stroke-opacity="${m?.8:.4}" stroke-width="1"/>`;if(m)o+=`<text x="24" y="${yy+4}" font-size="11" fill="var(--mute)">${i}</text>`}
+  rs.slice(-4,-1).forEach(r=>{if(r.v>lo&&r.v<hi)o+=`<circle cx="4" cy="${y(r.v)}" r="2.5" fill="var(--mute)"/>`});
+  if(c!=null)o+=`<line x1="0" x2="${W}" y1="${y(c)}" y2="${y(c)}" stroke="var(--blue)" stroke-width="3" stroke-linecap="round"/>`;
+  s.innerHTML=o;
+}
+function renderChart(){
+  const s=$('chart'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  $('gtitle').textContent=`${kidName()} 성장 그래프`;
+  const r=kidRecs();
+  if(r.length<2){s.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--mute)" font-size="15">기록이 2개 이상 쌓이면 그래프가 그려져요</text>`;return}
+  const L=44,R=12,T=14,B=28;
+  let t0=r[0].t,t1=r[r.length-1].t;if(t1===t0)t1=t0+864e5;
+  let v0=Math.min(...r.map(x=>x.v)),v1=Math.max(...r.map(x=>x.v));const pad=Math.max(2,(v1-v0)*.15);v0=Math.floor(v0-pad);v1=Math.ceil(v1+pad);
+  const X=t=>L+(t-t0)/(t1-t0)*(W-L-R),Y=v=>T+(v1-v)/(v1-v0)*(H-T-B);
+  let o='';const step=Math.max(1,Math.ceil((v1-v0)/5));
+  for(let v=Math.ceil(v0/step)*step;v<=v1;v+=step)o+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--sep)" stroke-width=".5"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v}</text>`;
+  o+=`<text x="${L}" y="${H-8}" font-size="12" fill="var(--mute)">${fmtD(t0)}</text><text x="${W-R}" y="${H-8}" text-anchor="end" font-size="12" fill="var(--mute)">${fmtD(t1)}</text>`;
+  o+=`<polyline fill="none" stroke="var(--blue)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${r.map(x=>X(x.t)+','+Y(x.v)).join(' ')}"/>`;
+  o+=r.map(x=>`<circle cx="${X(x.t)}" cy="${Y(x.v)}" r="3.5" fill="var(--blue)"/>`).join('');
+  const last=r[r.length-1];o+=`<text x="${Math.min(X(last.t),W-R-40)}" y="${Y(last.v)-10}" font-size="13" font-weight="600" fill="var(--blue)" text-anchor="middle">${last.v.toFixed(1)}</text>`;
+  s.innerHTML=o;
+}
+function renderIdle(){if(lastVal!=null)return;const r=kidRecs(),l=r[r.length-1],b=$('live');b.style.color='var(--mute)';b.innerHTML=`${l?l.v.toFixed(1):'0.0'}<small> cm</small>`;$('hint').textContent=l?`마지막 측정 ${fmtD(l.t)}`:'재면 선택한 아이 기록에 자동으로 저장돼요.'}
+function renderAll(){renderKids();renderList();renderChart();renderRuler(null);renderIdle()}
+const ro1=new ResizeObserver(()=>renderChart());ro1.observe($('chart'));
+const ro2=new ResizeObserver(()=>renderRuler(lastVal));ro2.observe($('ruler'));
+
+let lastVal=null,undoId=null,tt;
+function toast(m,undo){$('tmsg').textContent=m;$('undo').style.display=undo?'':'none';$('toast').style.display='flex';clearTimeout(tt);tt=setTimeout(()=>$('toast').style.display='none',5000)}
+function addRec(v,t){const id='r'+Date.now()+Math.random().toString(36).slice(2,6);st.recs.push({id,kid:st.sel,t:t||Date.now(),v});save();renderList();renderChart();renderRuler(v);return id}
+function onValue(v){
+  lastVal=v;const b=$('live');b.style.color='';$('hint').textContent='방금 측정한 값';b.innerHTML=`${v.toFixed(1)}<small> cm</small>`;b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash');renderRuler(v);
+  if($('auto').checked){undoId=addRec(v);toast(`${kidName()} ${v.toFixed(1)}cm 저장했어요`,true);$('save').hidden=true}
+  else{$('save').hidden=false;$('save').textContent=`${kidName()}에게 ${v.toFixed(1)}cm 저장`}
+}
+let buf='';const logs=[];
+function log(s){logs.push(`${fmtT(Date.now())} ${s}`);if(logs.length>60)logs.shift();$('log').textContent=logs.join('\n')}
+function onData(e){
+  const dv=e.target.value,bytes=new Uint8Array(dv.buffer,dv.byteOffset,dv.byteLength);
+  const txt=new TextDecoder().decode(bytes);log(JSON.stringify(txt));buf+=txt;
+  let i;while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);parse(line)}
+  if(buf.length>64){parse(buf.trim());buf=''}
+}
+function parse(line){const m=line.match(/<D8A(\d{7})/);if(!m)return;const v=parseInt(m[1],10)/100;if(v>10&&v<250)onValue(v);else log('범위 밖 값 무시: '+v)}
+
+let dev=null;
+function setConn(on,txt){$('dot').classList.toggle('on',on);$('stxt').textContent=txt;$('conn').textContent=on?'연결 끊기':'신장계 연결'}
+async function connectTo(d){
+  dev=d;d.addEventListener('gattserverdisconnected',()=>{setConn(false,'연결이 끊겼어요');log('연결 끊김')});
+  setConn(false,'연결 중…');
+  const srv=await d.gatt.connect();const svc=await srv.getPrimaryService(NUS);const ch=await svc.getCharacteristic(TX);
+  ch.addEventListener('characteristicvaluechanged',onData);await ch.startNotifications();
+  setConn(true,`${d.name||'KIKO'} 연결됨`);log('연결됨 '+(d.name||''));
+}
+$('conn').onclick=async()=>{
+  if(dev&&dev.gatt.connected){dev.gatt.disconnect();return}
+  try{
+    if(dev){await connectTo(dev);return}
+    const d=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'KIKO'},{services:[NUS]}],optionalServices:[NUS]});
+    await connectTo(d);
+  }catch(e){setConn(false,'연결 안 됨');if(e.name!=='NotFoundError')toast('연결 실패: 신장계를 켜고 다시 눌러 주세요');log('오류 '+e.message)}
+};
+$('save').onclick=()=>{if(lastVal!=null){undoId=addRec(lastVal);$('save').hidden=true;toast('저장했어요',true)}};
+$('undo').onclick=()=>{if(undoId){st.recs=st.recs.filter(r=>r.id!==undoId);undoId=null;save();renderList();renderChart();renderRuler(null);$('toast').style.display='none'}};
+$('kids').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;st.sel=b.dataset.id;save();renderAll();if(lastVal!=null&&!$('auto').checked){$('save').textContent=`${kidName()}에게 ${lastVal.toFixed(1)}cm 저장`}};
+$('list').onclick=e=>{const b=e.target.closest('[data-rm]');if(!b)return;const r=st.recs.find(x=>x.id===b.dataset.rm);if(!r)return;st.recs=st.recs.filter(x=>x!==r);save();renderList();renderChart();renderRuler(null);undoId=null;
+  toast(`${fmtD(r.t)} 기록을 지웠어요`,true);$('undo').onclick=()=>{st.recs.push(r);save();renderList();renderChart();$('toast').style.display='none'}};
+$('madd').onclick=()=>{const v=parseFloat($('mval').value),d=$('mdate').value;if(!(v>10&&v<250)){toast('키를 cm로 입력해 주세요');return}const t=d?new Date(d+'T12:00').getTime():Date.now();addRec(v,t);$('mval').value='';toast('추가했어요')};
+$('mdate').value=new Date().toISOString().slice(0,10);
+$('kedit').oninput=e=>{const i=e.target.closest('[data-k]');if(!i)return;const k=st.kids.find(x=>x.id===i.dataset.k);if(k){k.name=i.value.trim()||k.name;save();renderKids();renderChart();i.focus()}};
+$('kedit').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;const n=st.recs.filter(r=>r.kid===b.dataset.del).length;
+  if(st.kids.length<2){toast('아이는 한 명 이상 있어야 해요');return}if(n){toast(`기록이 ${n}개 있어서 지울 수 없어요`);return}
+  st.kids=st.kids.filter(k=>k.id!==b.dataset.del);if(st.sel===b.dataset.del)st.sel=st.kids[0].id;save();renderAll()};
+$('kadd').onclick=()=>{st.kids.push({id:'k'+Date.now(),name:'새 아이'});save();renderAll()};
+$('exp').onclick=()=>{const blob=new Blob([JSON.stringify(st,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`키기록-백업-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove()};
+$('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.kids)||!Array.isArray(d.recs))throw 0;
+  const ids=new Set(st.recs.map(r=>r.id));d.kids.forEach(k=>{if(!st.kids.some(x=>x.id===k.id))st.kids.push({id:String(k.id),name:String(k.name)})});
+  let n=0;d.recs.forEach(r=>{if(!ids.has(r.id)&&typeof r.v==='number'){st.recs.push({id:String(r.id),kid:String(r.kid),t:+r.t,v:r.v});n++}});save();renderAll();toast(`기록 ${n}개를 불러왔어요`)}catch(_){toast('백업 파일을 읽지 못했어요')}e.target.value=''};
+if(!navigator.bluetooth){$('nobt').style.display='block';$('conn').disabled=true}
+else if(navigator.bluetooth.getDevices){navigator.bluetooth.getDevices().then(ds=>{const d=ds.find(x=>(x.name||'').startsWith('KIKO'));if(d){dev=d;$('stxt').textContent='전에 연결한 신장계가 있어요. 연결을 눌러 주세요'}}).catch(()=>{})}
+const mf={name:'우리집 키 기록',short_name:'키 기록',start_url:'.',display:'standalone',background_color:'#f2f2f7',theme_color:'#f2f2f7',icons:[{src:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" rx="22" fill="#007aff"/><g stroke="#fff" stroke-opacity=".7" stroke-width="4"><line x1="60" x2="88" y1="20" y2="20"/><line x1="72" x2="88" y1="34" y2="34"/><line x1="60" x2="88" y1="48" y2="48"/><line x1="72" x2="88" y1="62" y2="62"/><line x1="60" x2="88" y1="76" y2="76"/></g><line x1="8" x2="70" y1="40" y2="40" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>'),sizes:'any',type:'image/svg+xml'}]};
+$('mf').href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify(mf));
+renderAll();
+}
+</script>
+</body>
+</html>
